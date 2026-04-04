@@ -52,5 +52,14 @@ int parse_args(int argc, char **argv, Config *cfg) {
 
             cfg->tdelay = atoi(value);
         }
+        else if (strcmp(argv[i], "--memory") == 0) { 
+            cfg->showMemory = 1;
+        }
+        else if (strcmp(argv[i], "--cpu") == 0) {
+            cfg->showCPU = 1;
+        }
+        else if (strcmp(argv[i], "--users") == 0) {
+            cfg->showUsers = 1;
+        }
     }
 }
