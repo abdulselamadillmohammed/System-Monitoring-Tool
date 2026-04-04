@@ -23,8 +23,8 @@ typedef struct {
     int width;
     int height;
     double y_max;
-    char *unit_label_top;
-    char *unit_label_bottom;
+    const char *unit_label_top;
+    const char *unit_label_bottom;
     char point_char;
 } Graph;
 
