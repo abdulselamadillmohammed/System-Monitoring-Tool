@@ -16,6 +16,29 @@ int is_number_string(char *s){
             return 0;
         }         
     }
-    
+
     return 1;
+}
+
+int parse_args(int argc, char **argv, Config *cfg) {
+    int postional_count = 0;
+
+    if (cfg == NULL) {
+        fprintf(stderr, "Error: no config given\n");
+        return -1;
+    }
+
+    for (int i = 1; i < argc; i++) {
+        // --samples=
+        if (strncmp(argv[i], "--samples=", 10) == 0) { 
+            char *value = argv[i] + 10;
+
+            if (!is_number_string(value)) { 
+                fprintf(stderr, "Error: %s is not valid input for samples\n");
+                return -1;
+            }
+
+            cfg->samples = atoi(value);
+        }
+    }
 }
