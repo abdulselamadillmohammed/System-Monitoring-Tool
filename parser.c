@@ -52,14 +52,34 @@ int parse_args(int argc, char **argv, Config *cfg) {
 
             cfg->tdelay = atoi(value);
         }
+
         else if (strcmp(argv[i], "--memory") == 0) { 
             cfg->showMemory = 1;
         }
+
         else if (strcmp(argv[i], "--cpu") == 0) {
             cfg->showCPU = 1;
         }
+
         else if (strcmp(argv[i], "--users") == 0) {
             cfg->showUsers = 1;
+        }
+        
+        // detect positonal arguments
+        else if (is_number_string(argv[i])) {
+            int value = atoi(argv[i]);
+
+            if (postional_count == 0) {
+                cfg->samples = value;
+            }
+            else if (postional_count == 1){
+                cfg->tdelay = value;
+            }
+            else {
+                fprintf(stderr, "Error: too many positional arguments\n");
+                return -1;
+            }
+            postional_count++;
         }
 
         else {
@@ -67,4 +87,13 @@ int parse_args(int argc, char **argv, Config *cfg) {
             return -1;
         }
     }
+
+    // default
+    if (!cfg->showMemory && !cfg->showCPU && !cfg->showUsers) {
+        cfg->showMemory = 1;
+        cfg->showCPU = 1;
+        cfg->showUsers = 1;
+    }
+
+    return 0;
 }
