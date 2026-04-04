@@ -61,5 +61,10 @@ int parse_args(int argc, char **argv, Config *cfg) {
         else if (strcmp(argv[i], "--users") == 0) {
             cfg->showUsers = 1;
         }
+
+        else {
+            fprintf(stderr, "Error: %s is an invalid argument\n", argv[i]);
+            return -1;
+        }
     }
 }
