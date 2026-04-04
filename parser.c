@@ -34,11 +34,23 @@ int parse_args(int argc, char **argv, Config *cfg) {
             char *value = argv[i] + 10;
 
             if (!is_number_string(value)) { 
-                fprintf(stderr, "Error: %s is not valid input for samples\n");
+                fprintf(stderr, "Error: %s is not valid input for samples\n", value);
                 return -1;
             }
 
             cfg->samples = atoi(value);
+        }
+
+        // --tdelay= 
+        else if (strncmp(argv[i], "--tdelay=", 9) == 0) { 
+            char *value = argv[i] + 9;
+
+            if (!is_number_string(value)) {
+                fprintf(stderr, "Error: %s is not valid input for tdelay", value);
+                return -1;
+            }
+
+            cfg->tdelay = atoi(value);
         }
     }
 }
