@@ -37,3 +37,34 @@ void draw_graph_frame(Graph *graph) {
 
     fflush(stdout);
 }
+
+void plot_point(Graph *graph, int sample_idx, double value) {
+    int row_offset;
+    int row;
+    int col;
+    double frac;
+    double raw;
+
+    if (graph == NULL || sample_idx >= graph->width) {
+        return;
+    }
+
+    if (value < 0.0) {
+        value = 0.0;
+    }
+
+    if (value > graph->y_max) { 
+        value = graph->y_max;
+    }
+
+    frac = (graph->y_max <= 0.0) ? 1.0 : (value / graph->y_max);
+    raw = (1.0 - frac) * (graph->height - 1);
+    row_offset = (int)(raw + 0.5);
+    
+    row = graph->graph_top + row_offset;
+    col = graph->point_left + sample_idx;
+
+    move_cursor(row, col);
+    printf("%c", graph->point_char);
+    fflush(stdout);
+}
