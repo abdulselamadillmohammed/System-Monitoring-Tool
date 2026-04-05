@@ -81,3 +81,11 @@ unsigned long long cpu_used_time(CpuSample *sample){
     return cpu_total_time(sample) - sample->idle;
 }
 
+int round_up_gb(double total_gb) {
+    int as_int = (int)total_gb;
+
+    if ((double)as_int < total_gb) 
+        as_int++;
+
+    return as_int;
+}
