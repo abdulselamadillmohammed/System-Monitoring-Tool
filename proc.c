@@ -71,3 +71,13 @@ int read_cpu_sample(CpuSample *sample) {
 
     return 0;
 }
+
+unsigned long long cpu_total_time(CpuSample *sample){
+    return sample->user + sample->nice + sample->system + 
+    sample->idle + sample->iowait + sample->irq + sample->softirq;
+}
+
+unsigned long long cpu_used_time(CpuSample *sample){
+    return cpu_total_time(sample) - sample->idle;
+}
+
