@@ -188,3 +188,42 @@ void run_memory_worker(Config *cfg, int write_fd) {
 
     exit_worker(write_fd, EXIT_SUCCESS);
 }
+
+void run_cpu_worker(Config *cfg, int write_fd) {
+    for (int s = 0; s < cfg->samples; s++) {
+        CpuMessage msg;
+
+        msg.ok = 0;
+        msg.usage_percent = 0.0;
+
+        if (measure_cpu_usage_percent(cfg->tdelay, &msg.usage_percent) == 0) {
+            msg.ok = 1;
+        }
+
+        if (write_all(write_fd, &msg, sizeof(msg)) != 0) {
+            exit_worker(write_fd, EXIT_FAILURE);
+        }
+    }
+
+    exit_worker(write_fd, EXIT_SUCCESS);
+}
+
+void run_users_worker(Config *cfg, int write_fd) {
+    for (int s = 0; s < cfg->samples; s++) {
+        UsersMessage msg;
+
+        msg.ok = 0;
+        msg.text[0] = '\0';
+
+        if (delay_usec(cfg->tdelay) == 0) {
+            build_users_snapshot(msg.text, sizeof(msg.text));
+            msg.ok = 1;
+        }
+
+        if (write_all(write_fd, &msg, sizeof(msg)) != 0) {
+            exit_worker(write_fd, EXIT_FAILURE);
+        }
+    }
+
+    exit_worker(write_fd, EXIT_SUCCESS);
+}
