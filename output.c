@@ -1,3 +1,5 @@
+// output.c
+
 #include <stdio.h>
 #include "output.h"
 
@@ -5,15 +7,15 @@ void move_cursor(int row, int col) {
     printf("\033[%d;%dH", row, col);
 }
 
-void clear_screen(void) {
+void clear_screen() {
     printf("\033[2J\033[H");
 }
 
-void clear_to_eol(void) {
+void clear_to_eol() {
     printf("\033[K");
 }
 
-void clear_from_cursor_down(void) {
+void clear_from_cursor_down() {
     printf("\033[J");
 }
 
@@ -45,17 +47,9 @@ void plot_point(Graph *graph, int sample_idx, double value) {
     double frac;
     double raw;
 
-    if (graph == NULL || sample_idx >= graph->width) {
-        return;
-    }
-
-    if (value < 0.0) {
-        value = 0.0;
-    }
-
-    if (value > graph->y_max) { 
-        value = graph->y_max;
-    }
+    if (graph == NULL || sample_idx >= graph->width) return;
+    if (value < 0.0)  value = 0.0;
+    if (value > graph->y_max) value = graph->y_max;
 
     frac = (graph->y_max <= 0.0) ? 1.0 : (value / graph->y_max);
     raw = (1.0 - frac) * (graph->height - 1);
