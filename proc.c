@@ -41,3 +41,33 @@ int write_all(int fd, void *buffer, int count) {
         total_written += (int)n;
     }
 }
+
+int read_cpu_sample(CpuSample *sample) {
+    FILE *fp;
+    char line[256];
+
+    if (sample == NULL) return 1;
+
+    fp = fopen("/proc/stat", "r");
+    if (!fp) return -1;
+
+    if (fgets(line, sizeof(line), fp) == NULL) {
+        fclose(fp);
+        return -1;
+    }
+
+    fclose(fp);
+
+    if (sscanf(line, "cpu %llu %llu %llu %llu %llu %llu %llu",
+                &sample->user,
+               &sample->nice,
+               &sample->system,
+               &sample->idle,
+               &sample->iowait,
+               &sample->irq,
+               &sample->softirq) != 7) 
+        
+        return -1;
+
+    return 0;
+}
