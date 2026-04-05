@@ -11,3 +11,8 @@
 // #include <utmpx/h>
 
 #include "proc.h"
+
+void exit_worker(int write_fd, int status) {
+    close(write_fd);
+    _exit(status);
+}
