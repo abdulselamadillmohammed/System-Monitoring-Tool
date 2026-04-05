@@ -97,7 +97,7 @@ int get_memory_gb(double *used_gb, double *total_gb){
 
     *total_gb = total_bytes / (1024.0 * 1024.0 * 1024.0);
     *used_gb  = used_bytes  / (1024.0 * 1024.0 * 1024.0);
-    
+
     return 0;
 }
 
@@ -108,4 +108,25 @@ int round_up_gb(double total_gb) {
         as_int++;
 
     return as_int;
+}
+
+int delay_usec(int usec) {
+    struct timespec req;
+    struct timespec rem;
+
+    if (usec < 0) {
+        return -1;
+    }
+
+    req.tv_sec = usec / 1000000;
+    req.tv_nsec = (long)(usec % 1000000) * 1000L;
+
+    while (nanosleep(&req, &rem) == -1) {
+        if (errno != EINTR) {
+            return -1;
+        }
+        req = rem;
+    }
+
+    return 0;
 }
