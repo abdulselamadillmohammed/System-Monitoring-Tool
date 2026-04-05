@@ -81,6 +81,26 @@ unsigned long long cpu_used_time(CpuSample *sample){
     return cpu_total_time(sample) - sample->idle;
 }
 
+// Get memory in GB
+int get_memory_gb(double *used_gb, double *total_gb){
+    struct sysinfo info;
+
+    if (sysinfo(&info) != 0) 
+        return -1;
+
+    unsigned long long total_bytes =
+        (unsigned long long)info.totalram * (unsigned long long)info.mem_unit;
+    unsigned long long free_bytes =
+        (unsigned long long)info.freeram  * (unsigned long long)info.mem_unit;
+
+    unsigned long long used_bytes = total_bytes - free_bytes;
+
+    *total_gb = total_bytes / (1024.0 * 1024.0 * 1024.0);
+    *used_gb  = used_bytes  / (1024.0 * 1024.0 * 1024.0);
+    
+    return 0;
+}
+
 int round_up_gb(double total_gb) {
     int as_int = (int)total_gb;
 
