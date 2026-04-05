@@ -155,12 +155,36 @@ int measure_cpu_usage_percent(int tdelay, double *percent_out) {
 
     delta_t = t2 - t1;
     delta_u = u2 - u1;
-    
+
     if (delta_t == 0) {
         *percent_out = 0.0;
         return 0;
     }
 
-    *percent_out = 100.0 * (double)delta_u / (double)delta_t;
+    *percent_out = ((double)delta_u / (double)delta_t) * 100.0;
     return 0;
+}
+
+void build_users_snapshot(char *buffer, int size){
+
+}
+
+void run_memory_worker(Config *cfg, int write_fd) {
+    for (int s = 0; s < cfg->samples; s++) {
+        MemoryMessage msg;
+
+        msg.ok = 0;
+        msg.used_gb = 0.0;
+        msg.total_gb = 0.0;
+
+        if (delay_usec(cfg->tdelay) == 0 && get_memory_gb(&msg.used_gb, &msg.total_gb) == 0) {
+            msg.ok = 1;
+        }
+
+        if (write_all(write_fd, &msg, sizeof(msg)) != 0) {
+            exit_worker(write_fd, EXIT_FAILURE);
+        }
+    }
+
+    exit_worker(write_fd, EXIT_SUCCESS);
 }
