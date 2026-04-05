@@ -130,3 +130,37 @@ int delay_usec(int usec) {
 
     return 0;
 }
+
+int measure_cpu_usage_percent(int tdelay, double *percent_out) {
+    CpuSample s1;
+    CpuSample s2;
+    unsigned long long t1;
+    unsigned long long t2;
+    unsigned long long u1;
+    unsigned long long u2;
+    unsigned long long delta_t;
+    unsigned long long delta_u;
+
+    if (percent_out == NULL) return -1;
+    if (read_cpu_sample(&s1) != 0) return -1;
+    if (delay_usec(tdelay) != 0) return -1;
+    if (read_cpu_sample(&s2) != 0) return -1;
+
+    t1 = cpu_total_time(&s1);
+    t2 = cpu_total_time(&s2);
+    u1 = cpu_used_time(&s1);
+    u2 = cpu_used_time(&s2);
+
+    if (t2 <= t1 || u2 < u1) return -1;
+
+    delta_t = t2 - t1;
+    delta_u = u2 - u1;
+    
+    if (delta_t == 0) {
+        *percent_out = 0.0;
+        return 0;
+    }
+
+    *percent_out = 100.0 * (double)delta_u / (double)delta_t;
+    return 0;
+}
