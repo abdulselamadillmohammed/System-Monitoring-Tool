@@ -118,6 +118,52 @@ void close_pipe_read_end(int p[2]) {
 }
 
 int main(int argc, char **argv){
+    Config cfg = {20, 500000, 0, 0, 0};
+
+    Graph memg = {0};
+    Graph cpug = {0};
+
+    int mem_pipe[2] = {-1, -1};
+    int cpu_pipe[2] = {-1, -1};
+    int users_pipe[2] = {-1, -1};
+
+    pid_t mem_pid = -1;
+    pid_t cpu_pid = -1;
+    pid_t users_pid = -1;
+
+    int row;
+    int height;
+    int axis_col;
+    int point_left;
+    int users_title_row;
+    int users_list_row;
+    int prompt_row;
+    int s;
+    int quit_now;
+    int exit_status;
+
+    char mem_top_label[32];
+    char mem_bot_label[32];
+
+    if (parse_args(argc, argv, &cfg) != 0) {
+        return EXIT_FAILURE;
+    }
+
+    if (install_parent_signals() == -1) {
+        fprintf(stderr, "Error: could not install signal handlers\n");
+        return EXIT_FAILURE;
+    }
+
+    clear_screen();
+
+    row = 1;
+    height = 10;
+    axis_col = 8;
+    point_left = axis_col + 2;
+    users_title_row = 0;
+    users_list_row = 0;
+    quit_now = 0;
+    exit_status = EXIT_SUCCESS;
 
     return 0;
 }
