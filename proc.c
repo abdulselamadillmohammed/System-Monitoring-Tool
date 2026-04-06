@@ -7,7 +7,7 @@
 #include <time.h>
 #include <errno.h>
 #include <signal.h>
-// #include <sys/sysinfo.h>
+#include <sys/sysinfo.h>
 #include <utmpx.h>
 
 #include "proc.h"

@@ -260,6 +260,102 @@ int main(int argc, char **argv){
         }
     }
 
+    for (s = 0; s < cfg.samples; s++) {
+        if (sigint_received) {
+            if (ask_to_quit(prompt_row)) {
+                quit_now = 1;
+                break;
+            }
+        }
+
+        if (cfg.showMemory) {
+            MemoryMessage msg;
+            int r;
+
+            r = read_message(mem_pipe[0], &msg, sizeof(msg));
+
+            if (r == -1) {
+                fprintf(stderr, "Error: failed to read memory data\n");
+                exit_status = EXIT_FAILURE;
+                quit_now = 1;
+                break;
+            }
+
+            move_cursor(memg.title_row, 1);
+            clear_to_eol();
+
+            if (msg.ok) {
+                int mem_max;
+
+                mem_max = round_up_gb(msg.total_gb);
+                if (mem_max <= 0) {
+                    mem_max = 1;
+                }
+
+                memg.y_max = (double)mem_max;
+                snprintf(mem_top_label, sizeof(mem_top_label), "%d GB", mem_max);
+                snprintf(mem_bot_label, sizeof(mem_bot_label), "0 GB");
+                memg.unit_label_top = mem_top_label;
+                memg.unit_label_bottom = mem_bot_label;
+
+                printf(">>> Memory Utilization  %.2f GB used", msg.used_gb);
+                draw_graph_frame(&memg);
+                plot_point(&memg, s, msg.used_gb);
+            } else {
+                printf(">>> Memory Utilization (error)");
+            }
+        }
+
+        if (cfg.showCPU) {
+            CpuMessage msg;
+            int r;
+
+            r = read_message(cpu_pipe[0], &msg, sizeof(msg));
+
+            if (r == -1) {
+                fprintf(stderr, "Error: failed to read cpu data\n");
+                exit_status = EXIT_FAILURE;
+                quit_now = 1;
+                break;
+            }
+
+            move_cursor(cpug.title_row, 1);
+            clear_to_eol();
+
+            if (msg.ok) {
+                printf(">>> CPU Utilization  %.2f %%", msg.usage_percent);
+                plot_point(&cpug, s, msg.usage_percent);
+            } else {
+                printf(">>> CPU Utilization (error reading /proc/stat)");
+            }
+        }
+
+        if (cfg.showUsers) {
+            UsersMessage msg;
+            int r;
+
+            r = read_message(users_pipe[0], &msg, sizeof(msg));
+
+            if (r == -1) {
+                fprintf(stderr, "Error: failed to read users data\n");
+                exit_status = EXIT_FAILURE;
+                quit_now = 1;
+                break;
+            }
+
+            move_cursor(users_list_row, 1);
+            clear_from_cursor_down();
+
+            if (msg.ok) {
+                printf("%s", msg.text);
+            } else {
+                printf("Error: could not read users\n");
+            }
+
+            printf("------------------------------\n");
+        }
+    }
+
     if (quit_now || exit_status == EXIT_FAILURE) {
         stop_child(mem_pid);
         stop_child(cpu_pid);
