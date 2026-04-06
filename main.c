@@ -56,6 +56,51 @@ int ask_to_quit(int prompt_row) {
     return (answer[0] == 'y' || answer[0] == 'Y');
 }
 
+int read_message(int fd, void *buf, int bytes) {
+    int total = 0;
+    int n;
+    char *p = buf;
+
+    while (total < bytes) {
+        n = read(fd, p + total, bytes - total);
+
+        if (n <= 0) return -1;
+        
+        total += n;
+    }
+
+    return 0;
+}
+
+pid_t start_worker(Config *cfg, void (*worker)(Config *, int), int p[2]) {
+    pid_t pid;
+
+    if (pipe(p) == -1) {
+        return -1;
+    }
+
+    pid = fork();
+
+    if (pid < 0) {
+        close(p[0]);
+        close(p[1]);
+        return -1;
+    }
+
+    if (pid == 0) {
+        close(p[0]);
+
+        worker(cfg, p[1]);
+
+        close(p[1]);
+        exit(0);
+    }
+
+    close(p[1]);
+
+    return pid;
+}
+
 int main(int argc, char **argv){
 
     return 0;
