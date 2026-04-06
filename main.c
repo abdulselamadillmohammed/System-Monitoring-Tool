@@ -101,6 +101,22 @@ pid_t start_worker(Config *cfg, void (*worker)(Config *, int), int p[2]) {
     return pid;
 }
 
+void stop_child(pid_t pid) {
+    if (pid > 0) kill(pid, SIGTERM);
+}
+
+void wait_child(pid_t pid) {
+    if (pid > 0) waitpid(pid, NULL, 0);
+    
+}
+
+void close_pipe_read_end(int p[2]) {
+    if (p[0] >= 0) {
+        close(p[0]);
+        p[0] = -1;
+    }
+}
+
 int main(int argc, char **argv){
 
     return 0;
