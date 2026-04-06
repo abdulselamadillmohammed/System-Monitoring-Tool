@@ -260,5 +260,22 @@ int main(int argc, char **argv){
         }
     }
 
-    return 0;
+    if (quit_now || exit_status == EXIT_FAILURE) {
+        stop_child(mem_pid);
+        stop_child(cpu_pid);
+        stop_child(users_pid);
+    }
+
+    close_pipe_read_end(mem_pipe);
+    close_pipe_read_end(cpu_pipe);
+    close_pipe_read_end(users_pipe);
+
+    wait_child(mem_pid);
+    wait_child(cpu_pid);
+    wait_child(users_pid);
+
+    move_cursor(prompt_row + 2, 1);
+    printf("\n");
+
+    return exit_status;
 }
