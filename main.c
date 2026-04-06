@@ -22,7 +22,15 @@ void handle_sigint(int signum) {
 
 int install_parent_singals() {
     if (singal(SIGINT, handle_sigint) == SIG_ERR) return -1;
-    
+
+    if (signal(SIGTSTP, SIG_IGN) == SIG_ERR) return -1;
+
+    return 0;
+}
+
+int install_child_signals() {
+    if (signal(SIGINT, SIG_IGN) == SIG_ERR) return -1;
+
     if (signal(SIGTSTP, SIG_IGN) == SIG_ERR) return -1;
 
     return 0;
