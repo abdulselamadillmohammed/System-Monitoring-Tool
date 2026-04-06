@@ -165,5 +165,100 @@ int main(int argc, char **argv){
     quit_now = 0;
     exit_status = EXIT_SUCCESS;
 
+    move_cursor(row++, 1);
+    printf("Samples: %d", cfg.samples);
+
+    move_cursor(row++, 1);
+    printf("Tdelay:  %d microseconds", cfg.tdelay);    
+
+    row++;
+
+    if (cfg.showMemory) {
+        memg.title_row = row;
+        memg.graph_top = row + 1;
+        memg.axis_col = axis_col;
+        memg.point_left = point_left;
+        memg.width = cfg.samples;
+        memg.height = height;
+        memg.point_char = '#';
+        memg.y_max = 1.0;
+
+        snprintf(mem_top_label, sizeof(mem_top_label), "1 GB");
+        snprintf(mem_bot_label, sizeof(mem_bot_label), "0 GB");
+
+        memg.unit_label_top = mem_top_label;
+        memg.unit_label_bottom = mem_bot_label;
+
+        move_cursor(memg.title_row, 1);
+        printf(">>> Memory Utilization");
+        draw_graph_frame(&memg);
+
+        row = memg.graph_top + height + 2;
+    }
+
+    if (cfg.showCPU) {
+        cpug.title_row = row;
+        cpug.graph_top = row + 1;
+        cpug.axis_col = axis_col;
+        cpug.point_left = point_left;
+        cpug.width = cfg.samples;
+        cpug.height = height;
+        cpug.point_char = ':';
+        cpug.y_max = 100.0;
+        cpug.unit_label_top = "100%";
+        cpug.unit_label_bottom = "0%";
+
+        move_cursor(cpug.title_row, 1);
+        printf(">>> CPU Utilization");
+        draw_graph_frame(&cpug);
+
+        row = cpug.graph_top + height + 2;
+    }
+
+    if (cfg.showUsers) {
+        users_title_row = row;
+        users_list_row = row + 1;
+
+        move_cursor(users_title_row, 1);
+        printf("### Sessions/users ###");
+
+        row += 2;
+    }
+
+    prompt_row = row + 2;
+
+    if (cfg.showMemory) {
+        mem_pid = start_worker(&cfg, run_memory_worker, mem_pipe);
+        if (mem_pid < 0) {
+            fprintf(stderr, "Error: could not start memory worker\n");
+            return EXIT_FAILURE;
+        }
+    }
+
+    if (cfg.showCPU) {
+        cpu_pid = start_worker(&cfg, run_cpu_worker, cpu_pipe);
+        if (cpu_pid < 0) {
+            fprintf(stderr, "Error: could not start cpu worker\n");
+            stop_child(mem_pid);
+            wait_child(mem_pid);
+            close_pipe_read_end(mem_pipe);
+            return EXIT_FAILURE;
+        }
+    }
+
+    if (cfg.showUsers) {
+        users_pid = start_worker(&cfg, run_users_worker, users_pipe);
+        if (users_pid < 0) {
+            fprintf(stderr, "Error: could not start users worker\n");
+            stop_child(mem_pid);
+            stop_child(cpu_pid);
+            wait_child(mem_pid);
+            wait_child(cpu_pid);
+            close_pipe_read_end(mem_pipe);
+            close_pipe_read_end(cpu_pipe);
+            return EXIT_FAILURE;
+        }
+    }
+
     return 0;
 }
