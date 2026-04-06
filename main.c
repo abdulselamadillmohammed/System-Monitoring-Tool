@@ -36,6 +36,26 @@ int install_child_signals() {
     return 0;
 }
 
+int ask_to_quit(int prompt_row) {
+    char answer[8];
+
+    move_cursor(prompt_row, 1);
+    clear_to_eol();
+    printf("Do you want to quit the program? (y/n): ");
+    fflush(stdout);
+
+    if (fgets(answer, sizeof(answer), stdin) == NULL) {
+        return 1;
+    }
+
+    sigint_received = 0;
+
+    move_cursor(prompt_row, 1);
+    clear_to_eol();
+
+    return (answer[0] == 'y' || answer[0] == 'Y');
+}
+
 int main(int argc, char **argv){
 
     return 0;
