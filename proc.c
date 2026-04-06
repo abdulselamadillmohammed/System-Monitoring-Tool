@@ -8,7 +8,7 @@
 #include <errno.h>
 #include <signal.h>
 // #include <sys/sysinfo.h>
-// #include <utmpx/h>
+#include <utmpx.h>
 
 #include "proc.h"
 
@@ -165,8 +165,51 @@ int measure_cpu_usage_percent(int tdelay, double *percent_out) {
     return 0;
 }
 
-void build_users_snapshot(char *buffer, int size){
 
+void build_users_snapshot(char *buffer, int size) {
+    struct utmpx *entry;
+    int used = 0;
+
+    if (buffer == NULL || size <= 0) {
+        return;
+    }
+
+    buffer[0] = '\0';
+    setutxent();
+
+    while ((entry = getutxent()) != NULL) {
+        if (entry->ut_type == USER_PROCESS) {
+            const char *host = entry->ut_host;
+            int written;
+
+            if (size - used <= 0) {
+                buffer[size - 1] = '\0';
+                break;
+            }
+
+            if (host != NULL && host[0] == ':') {
+                written = snprintf(buffer + used, size - used,
+                                   "%-12s %-6s (%s)\n",
+                                   entry->ut_user,
+                                   entry->ut_line,
+                                   host);
+            } else {
+                written = snprintf(buffer + used, size - used,
+                                   "%-12s %-6s ()\n",
+                                   entry->ut_user,
+                                   entry->ut_line);
+            }
+
+            if (written < 0 || written >= size - used) {
+                buffer[size - 1] = '\0';
+                break;
+            }
+
+            used += written;
+        }
+    }
+
+    endutxent();
 }
 
 void run_memory_worker(Config *cfg, int write_fd) {
