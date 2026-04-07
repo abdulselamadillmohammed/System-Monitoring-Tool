@@ -1,5 +1,7 @@
 // main.c
 
+#define _POSIX_C_SOURCE 200809L
+
 #include <stdio.h>
 #include <stdlib.h>
 #include <unistd.h>
@@ -13,27 +15,29 @@
 #include "proc.h"
 #include "output.h"
 
-static volatile sig_atomic_t sigint_received = 0;
-
-void handle_sigint(int signum) {
-    (void)signum;
-    sigint_received = 1;
-}
-
-int install_parent_signals() {
-    if (signal(SIGINT, handle_sigint) == SIG_ERR) return -1;
-
+int install_parent_signals(sigset_t *sigint_set) {
     if (signal(SIGTSTP, SIG_IGN) == SIG_ERR) return -1;
+
+    if (sigemptyset(sigint_set) == -1) return -1;
+    if (sigaddset(sigint_set, SIGINT) == -1) return -1;
+    if (sigprocmask(SIG_BLOCK, sigint_set, NULL) == -1) return -1;
 
     return 0;
 }
 
-int install_child_signals() {
-    if (signal(SIGINT, SIG_IGN) == SIG_ERR) return -1;
+int consume_pending_sigint(sigset_t *sigint_set) {
+    sigset_t pending;
+    int member;
+    int sig;
 
-    if (signal(SIGTSTP, SIG_IGN) == SIG_ERR) return -1;
+    if (sigpending(&pending) == -1) return -1;
 
-    return 0;
+    member = sigismember(&pending, SIGINT);
+    if (member == -1) return -1;
+    if (member == 0) return 0;
+
+    if (sigwait(sigint_set, &sig) != 0) return -1;
+    return (sig == SIGINT);
 }
 
 int ask_to_quit(int prompt_row) {
@@ -47,8 +51,6 @@ int ask_to_quit(int prompt_row) {
     if (fgets(answer, sizeof(answer), stdin) == NULL) {
         return 1;
     }
-
-    sigint_received = 0;
 
     move_cursor(prompt_row, 1);
     clear_to_eol();
@@ -96,11 +98,6 @@ pid_t start_worker(Config *cfg, void (*worker)(Config *, int), int p[2]) {
 
     if (pid == 0) {
         close(p[0]);
-
-        if (install_child_signals() == -1) {
-            close(p[1]);
-            exit(EXIT_FAILURE);
-        }
 
         worker(cfg, p[1]);
 
@@ -157,11 +154,13 @@ int main(int argc, char **argv){
     char mem_top_label[32];
     char mem_bot_label[32];
 
+    sigset_t sigint_set;
+
     if (parse_args(argc, argv, &cfg) != 0) {
         return EXIT_FAILURE;
     }
 
-    if (install_parent_signals() == -1) {
+    if (install_parent_signals(&sigint_set) == -1) {
         fprintf(stderr, "Error: could not install signal handlers\n");
         return EXIT_FAILURE;
     }
@@ -273,7 +272,15 @@ int main(int argc, char **argv){
     }
 
     for (s = 0; s < cfg.samples; s++) {
-        if (sigint_received) {
+        int got_sigint = consume_pending_sigint(&sigint_set);
+        if (got_sigint == -1) {
+            fprintf(stderr, "Error: could not check SIGINT state\\n");
+            exit_status = EXIT_FAILURE;
+            quit_now = 1;
+            break;
+        }
+
+        if (got_sigint) {
             if (ask_to_quit(prompt_row)) {
                 quit_now = 1;
                 break;

@@ -42,7 +42,7 @@ int write_all(int fd, void *buffer, int count) {
         }
         total_written += (int)n;
     }
-    
+
     return 0;
 }
 
@@ -173,47 +173,60 @@ int measure_cpu_usage_percent(int tdelay, double *percent_out) {
 void build_users_snapshot(char *buffer, int size) {
     struct utmpx *entry;
     int used = 0;
+    int status = 0;
 
-    if (buffer == NULL || size <= 0) {
-        return;
-    }
+    if (buffer == NULL || size <= 0) return -1;
 
     buffer[0] = '\0';
     setutxent();
 
-    while ((entry = getutxent()) != NULL) {
-        if (entry->ut_type == USER_PROCESS) {
-            const char *host = entry->ut_host;
-            int written;
+    while (1) {
+        int remaining;
+        int written;
 
-            if (size - used <= 0) {
-                buffer[size - 1] = '\0';
-                break;
+        errno = 0;
+        entry = getutxent();
+
+        if (entry == NULL) {
+            if (errno != 0) {
+                status = -1;
             }
-
-            if (host != NULL && host[0] == ':') {
-                written = snprintf(buffer + used, size - used,
-                                   "%-12s %-6s (%s)\n",
-                                   entry->ut_user,
-                                   entry->ut_line,
-                                   host);
-            } else {
-                written = snprintf(buffer + used, size - used,
-                                   "%-12s %-6s ()\n",
-                                   entry->ut_user,
-                                   entry->ut_line);
-            }
-
-            if (written < 0 || written >= size - used) {
-                buffer[size - 1] = '\0';
-                break;
-            }
-
-            used += written;
+            break;
         }
+
+        if (entry->ut_type != USER_PROCESS) {
+            continue;
+        }
+
+        remaining = size - used;
+        if (remaining <= 0) {
+            status = -1;
+            break;
+        }
+
+        if (entry->ut_host[0] != '\0') {
+            written = snprintf(buffer + used, remaining,
+                               "%-12s %-6s (%s)\n",
+                               entry->ut_user,
+                               entry->ut_line,
+                               entry->ut_host);
+        } else {
+            written = snprintf(buffer + used, remaining,
+                               "%-12s %-6s ()\n",
+                               entry->ut_user,
+                               entry->ut_line);
+        }
+
+        if (written < 0 || written >= remaining) {
+            status = -1;
+            break;
+        }
+
+        used += written;
     }
 
     endutxent();
+    return status;
 }
 
 void run_memory_worker(Config *cfg, int write_fd) {
@@ -226,6 +239,7 @@ void run_memory_worker(Config *cfg, int write_fd) {
 
         if (delay_usec(cfg->tdelay) == 0 && get_memory_gb(&msg.used_gb, &msg.total_gb) == 0) {
             msg.ok = 1;
+            fprintf(stderr, "Error: memory information unavailable\\n");
         }
 
         if (write_all(write_fd, &msg, sizeof(msg)) != 0) {
@@ -245,6 +259,7 @@ void run_cpu_worker(Config *cfg, int write_fd) {
 
         if (measure_cpu_usage_percent(cfg->tdelay, &msg.usage_percent) == 0) {
             msg.ok = 1;
+            fprintf(stderr, "Error: CPU information unavailable from /proc/stat\\n");
         }
 
         if (write_all(write_fd, &msg, sizeof(msg)) != 0) {
@@ -265,6 +280,7 @@ void run_users_worker(Config *cfg, int write_fd) {
         if (delay_usec(cfg->tdelay) == 0) {
             build_users_snapshot(msg.text, sizeof(msg.text));
             msg.ok = 1;
+            fprintf(stderr, "Error: user session information unavailable\\n");
         }
 
         if (write_all(write_fd, &msg, sizeof(msg)) != 0) {
