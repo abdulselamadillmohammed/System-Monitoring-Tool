@@ -22,7 +22,7 @@ $(TARGET): $(OBJ)
 
 .PHONY: dist
 dist:
-	tar -czf myMonitoringTool.tar.gz $(SRC) $(HEADERS) Makefile README.md
+	tar -czf myMonitoringTool.tar.gz $(SRC) $(HEADERS) Makefile README.md Flowchart.pdf
 
 .PHONY: clean
 clean:
