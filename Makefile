@@ -1,22 +1,22 @@
 CC = gcc
-CFLAGS = -Wall -std=c99
+CFLAGS = -Wall -Wextra -std=c99
 
 TARGET = myMonitoringTool
 
-SRC = main.c # parser.c table.c proc.c output.c
-OBJ = $(SRC:.c=.o) # Object file creator 
+SRC = main.c parser.c proc.c output.c
+OBJ = $(SRC:.c=.o)
 
-HEADERS = parser.h # table.h proc.h output.h
+HEADERS = monitor.h parser.h proc.h output.h
 
 # Default
 all: $(TARGET)
 
 # Linking stage
 $(TARGET): $(OBJ)
-	$(CC) $(OBJ) -o $@
+	$(CC) $(CFLAGS) $(OBJ) -o $@
 
-# Making sure the object files are upadted wchenever the c files 
-# are updated
+# Making sure the object files are updated whenever the c files
+# or headers are updated
 %.o: %.c $(HEADERS)
 	$(CC) $(CFLAGS) -c $< -o $@
 

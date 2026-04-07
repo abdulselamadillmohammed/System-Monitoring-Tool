@@ -170,7 +170,7 @@ int measure_cpu_usage_percent(int tdelay, double *percent_out) {
 }
 
 
-void build_users_snapshot(char *buffer, int size) {
+int build_users_snapshot(char *buffer, int size) {
     struct utmpx *entry;
     int used = 0;
     int status = 0;
@@ -239,7 +239,6 @@ void run_memory_worker(Config *cfg, int write_fd) {
 
         if (delay_usec(cfg->tdelay) == 0 && get_memory_gb(&msg.used_gb, &msg.total_gb) == 0) {
             msg.ok = 1;
-            fprintf(stderr, "Error: memory information unavailable\\n");
         }
 
         if (write_all(write_fd, &msg, sizeof(msg)) != 0) {
@@ -259,7 +258,6 @@ void run_cpu_worker(Config *cfg, int write_fd) {
 
         if (measure_cpu_usage_percent(cfg->tdelay, &msg.usage_percent) == 0) {
             msg.ok = 1;
-            fprintf(stderr, "Error: CPU information unavailable from /proc/stat\\n");
         }
 
         if (write_all(write_fd, &msg, sizeof(msg)) != 0) {
@@ -280,7 +278,6 @@ void run_users_worker(Config *cfg, int write_fd) {
         if (delay_usec(cfg->tdelay) == 0) {
             build_users_snapshot(msg.text, sizeof(msg.text));
             msg.ok = 1;
-            fprintf(stderr, "Error: user session information unavailable\\n");
         }
 
         if (write_all(write_fd, &msg, sizeof(msg)) != 0) {

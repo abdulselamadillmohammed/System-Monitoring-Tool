@@ -274,7 +274,7 @@ int main(int argc, char **argv){
     for (s = 0; s < cfg.samples; s++) {
         int got_sigint = consume_pending_sigint(&sigint_set);
         if (got_sigint == -1) {
-            fprintf(stderr, "Error: could not check SIGINT state\\n");
+            fprintf(stderr, "Error: could not check SIGINT state\n");
             exit_status = EXIT_FAILURE;
             quit_now = 1;
             break;
@@ -321,6 +321,7 @@ int main(int argc, char **argv){
                 draw_graph_frame(&memg);
                 plot_point(&memg, s, msg.used_gb);
             } else {
+                fprintf(stderr, "Error: memory information unavailable\n");
                 printf(">>> Memory Utilization (error)");
             }
         }
@@ -345,6 +346,7 @@ int main(int argc, char **argv){
                 printf(">>> CPU Utilization  %.2f %%", msg.usage_percent);
                 plot_point(&cpug, s, msg.usage_percent);
             } else {
+                fprintf(stderr, "Error: CPU information unavailable from /proc/stat\n");
                 printf(">>> CPU Utilization (error reading /proc/stat)");
             }
         }
@@ -368,6 +370,7 @@ int main(int argc, char **argv){
             if (msg.ok) {
                 printf("%s", msg.text);
             } else {
+                fprintf(stderr, "Error: user session information unavailable\n");
                 printf("Error: could not read users\n");
             }
 

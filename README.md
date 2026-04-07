@@ -1,18 +1,9 @@
-# System-Monitoring-Tool
-
-## The purpose
-The purpose of this program is to track various system details such CPU utilization, memory usage and the users which are currently connected in the system.
-
-This is an extension of a previous project where the operations of tracking the various parameters are performed concurently using mutiple processes instead of a single program wasting time with I/O details 
-
-# What goes in a `README` file?
-
-## TITLE -- YOUR PROJECT NAME
+# Title -- Recreating the System-Wide FD Tables — CSCB09 Assignment 3
 
 ## Metadata
-   * Author:
-   * Date:
-   * Release/Version:
+    * Author: Abdulselam Adill Mohammed
+    * Date: Thursday, April 7, 2026
+    * Release/Version: 1.0
 
 
 ## Introduction/Rationale
@@ -39,7 +30,11 @@ Refs.
 
 
 ## Instructions in how to compile your code
-Describe how to compile the code, dependencies with libraries.
+make // this produces an executable: myMonitoringTool
+     // use make help for all options
+
+To run the program:
+./myMonitoringTool [args]
 
 
 ## Expected Results
