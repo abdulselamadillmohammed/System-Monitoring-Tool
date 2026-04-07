@@ -13,6 +13,9 @@
 #include "proc.h"
 #include "output.h"
 
+// Sets up parent process signal handling.
+// Ignores SIGTSTP (Ctrl+z) and blocks SIGINT (Ctrl+c) 
+// for manual handling.
 int install_parent_signals(sigset_t *sigint_set) {
     if (signal(SIGTSTP, SIG_IGN) == SIG_ERR) return -1;
 
@@ -23,6 +26,8 @@ int install_parent_signals(sigset_t *sigint_set) {
     return 0;
 }
 
+// Checks if SIGINT is pending and consumes it using sigwait.
+// Returns 1 if SIGINT received, 0 if not, -1 on error.
 int consume_pending_sigint(sigset_t *sigint_set) {
     sigset_t pending;
     int member;
@@ -38,6 +43,8 @@ int consume_pending_sigint(sigset_t *sigint_set) {
     return (sig == SIGINT);
 }
 
+// Prompts user to confirm quitting after SIGINT.
+// Returns 1 if user chooses to quit, 0 otherwise.
 int ask_to_quit(int prompt_row) {
     char answer[8];
 
@@ -56,6 +63,9 @@ int ask_to_quit(int prompt_row) {
     return (answer[0] == 'y' || answer[0] == 'Y');
 }
 
+// Reads exactly 'bytes' from fd into buffer.
+// Handles partial reads and EINTR.
+// Returns 0 on success, -1 on failure.
 int read_message(int fd, void *buf, int bytes) {
     int total = 0;
     int n;
@@ -79,6 +89,9 @@ int read_message(int fd, void *buf, int bytes) {
     return 0;
 }
 
+// Creates a pipe and forks a worker process.
+// Child runs given worker function and writes to pipe.
+// Parent returns child PID and keeps read end.
 pid_t start_worker(Config *cfg, void (*worker)(Config *, int), int p[2]) {
     pid_t pid;
 
@@ -95,6 +108,7 @@ pid_t start_worker(Config *cfg, void (*worker)(Config *, int), int p[2]) {
     }
 
     if (pid == 0) {
+        // Child: close read end and run worker
         close(p[0]);
 
         worker(cfg, p[1]);
@@ -103,20 +117,24 @@ pid_t start_worker(Config *cfg, void (*worker)(Config *, int), int p[2]) {
         exit(0);
     }
 
+    // Parent: close write end
     close(p[1]);
 
     return pid;
 }
 
+// Sends SIGTERM to child process if valid PID.
 void stop_child(pid_t pid) {
     if (pid > 0) kill(pid, SIGTERM);
 }
 
+// Waits for child process to terminate.
 void wait_child(pid_t pid) {
     if (pid > 0) waitpid(pid, NULL, 0);
     
 }
 
+// Closes read end of pipe and marks it invalid.
 void close_pipe_read_end(int p[2]) {
     if (p[0] >= 0) {
         close(p[0]);
@@ -124,16 +142,23 @@ void close_pipe_read_end(int p[2]) {
     }
 }
 
+// Parses arguments, initializes UI, spawns workers,
+// collects data via pipes, and updates terminal display 
+// in real time.
 int main(int argc, char **argv){
+    // Default configuration: 20 samples, 500ms delay, all displays off
     Config cfg = {20, 500000, 0, 0, 0};
 
+    // Graph configs for memory and CPU
     Graph memg = {0};
     Graph cpug = {0};
 
+    // Pipes for IPC with worker processes
     int mem_pipe[2] = {-1, -1};
     int cpu_pipe[2] = {-1, -1};
     int users_pipe[2] = {-1, -1};
 
+    // Worker process IDs
     pid_t mem_pid = -1;
     pid_t cpu_pid = -1;
     pid_t users_pid = -1;
@@ -154,17 +179,21 @@ int main(int argc, char **argv){
 
     sigset_t sigint_set;
 
+    // Parse command-line arguments into cfg
     if (parse_args(argc, argv, &cfg) != 0) {
         return EXIT_FAILURE;
     }
 
+    // Install signal handling for controlled SIGINT behavior
     if (install_parent_signals(&sigint_set) == -1) {
         fprintf(stderr, "Error: could not install signal handlers\n");
         return EXIT_FAILURE;
     }
 
+    // Clear terminal for fresh UI rendering
     clear_screen();
 
+    // Layout parameters for graphs and output regions
     row = 1;
     height = 10;
     axis_col = 8;
@@ -174,6 +203,7 @@ int main(int argc, char **argv){
     quit_now = 0;
     exit_status = EXIT_SUCCESS;
 
+    // Display configuration at top
     move_cursor(row++, 1);
     printf("Samples: %d", cfg.samples);
 
@@ -182,6 +212,7 @@ int main(int argc, char **argv){
 
     row++;
 
+    // Initialize memory graph if enabled
     if (cfg.showMemory) {
         memg.title_row = row;
         memg.graph_top = row + 1;
@@ -192,6 +223,7 @@ int main(int argc, char **argv){
         memg.point_char = '#';
         memg.y_max = 1.0;
 
+         // Initial labels (updated dynamically later)
         snprintf(mem_top_label, sizeof(mem_top_label), "1 GB");
         snprintf(mem_bot_label, sizeof(mem_bot_label), "0 GB");
 
@@ -205,6 +237,7 @@ int main(int argc, char **argv){
         row = memg.graph_top + height + 2;
     }
 
+     // Initialize CPU graph if enabled
     if (cfg.showCPU) {
         cpug.title_row = row;
         cpug.graph_top = row + 1;
@@ -224,6 +257,7 @@ int main(int argc, char **argv){
         row = cpug.graph_top + height + 2;
     }
 
+    // Initialize users section if enabled
     if (cfg.showUsers) {
         users_title_row = row;
         users_list_row = row + 1;
@@ -268,7 +302,8 @@ int main(int argc, char **argv){
             return EXIT_FAILURE;
         }
     }
-
+    
+    // Main sampling loop: read data from workers and update display
     for (s = 0; s < cfg.samples; s++) {
         int got_sigint = consume_pending_sigint(&sigint_set);
         if (got_sigint == -1) {
@@ -284,7 +319,8 @@ int main(int argc, char **argv){
                 break;
             }
         }
-
+        
+        // Read memory data from worker process
         if (cfg.showMemory) {
             MemoryMessage msg;
             int r;
@@ -298,7 +334,7 @@ int main(int argc, char **argv){
                 break;
             }
 
-            move_cursor(memg.title_row, 1);
+            // Update memory graph scaling and plot current usage if valid            move_cursor(memg.title_row, 1);
             clear_to_eol();
 
             if (msg.ok) {
@@ -324,6 +360,7 @@ int main(int argc, char **argv){
             }
         }
 
+         // Read CPU usage data from worker process
         if (cfg.showCPU) {
             CpuMessage msg;
             int r;
@@ -337,6 +374,7 @@ int main(int argc, char **argv){
                 break;
             }
 
+            // Plot CPU usage value if measurement succeeded
             move_cursor(cpug.title_row, 1);
             clear_to_eol();
 
@@ -349,6 +387,7 @@ int main(int argc, char **argv){
             }
         }
 
+        // Read user session snapshot from worker process
         if (cfg.showUsers) {
             UsersMessage msg;
             int r;
@@ -362,6 +401,7 @@ int main(int argc, char **argv){
                 break;
             }
 
+            // Clear previous output and display updated user list
             move_cursor(users_list_row, 1);
             clear_from_cursor_down();
 
@@ -376,12 +416,14 @@ int main(int argc, char **argv){
         }
     }
 
+     // If exiting early or error occurred, terminate all worker processes
     if (quit_now || exit_status == EXIT_FAILURE) {
         stop_child(mem_pid);
         stop_child(cpu_pid);
         stop_child(users_pid);
     }
 
+    // Close all pipe read ends and wait for child processes to exit
     close_pipe_read_end(mem_pipe);
     close_pipe_read_end(cpu_pipe);
     close_pipe_read_end(users_pipe);
@@ -390,6 +432,7 @@ int main(int argc, char **argv){
     wait_child(cpu_pid);
     wait_child(users_pid);
 
+    // Move cursor below output before program exit
     move_cursor(prompt_row + 2, 1);
     printf("\n");
 

@@ -8,7 +8,8 @@
 
 #include "parser.h"
 
-// check if string contains only digits
+// Returns 1 if string consists only of digits, 0 otherwise.
+// Used to validate numeric command-line inputs.
 int is_number_string(char *s){
     if (s == NULL || s[0] == '\0'){
         return 0;   
@@ -23,6 +24,9 @@ int is_number_string(char *s){
     return 1;
 }
 
+// Parses command-line arguments and populates Config struct.
+// Supports both positional arguments (samples, tdelay) and flags.
+// Returns 0 on success, -1 on error.
 int parse_args(int argc, char **argv, Config *cfg) {
     int postional_count = 0;
     int flag_seen = 0;
@@ -60,25 +64,28 @@ int parse_args(int argc, char **argv, Config *cfg) {
             cfg->tdelay = atoi(value);
         }
 
+        // Enable memory display
         else if (strcmp(argv[i], "--memory") == 0) { 
             flag_seen = 1;
             cfg->showMemory = 1;
         }
 
+        // Enable CPU display
         else if (strcmp(argv[i], "--cpu") == 0) {
             flag_seen = 1;
             cfg->showCPU = 1;
         }
 
+        // Enable users display
         else if (strcmp(argv[i], "--users") == 0) {
             flag_seen = 1;
             cfg->showUsers = 1;
         }
         
-        // detect positonal arguments
+        // Handle positional arguments (samples, tdelay)
         else if (is_number_string(argv[i])) {
 
-            // checking that positional args came first
+            // Positional arguments must appear before flags
             if (flag_seen) {
                 fprintf(stderr, "Error: positional arguments must come first\n");
                 return -1;
@@ -99,14 +106,14 @@ int parse_args(int argc, char **argv, Config *cfg) {
             postional_count++;
         }
 
-        // invalid argument
+        // Invalid argument case
         else {
             fprintf(stderr, "Error: %s is an invalid argument\n", argv[i]);
             return -1;
         }
     }
 
-    // default
+    // Default: enable all displays if none specified
     if (!cfg->showMemory && !cfg->showCPU && !cfg->showUsers) {
         cfg->showMemory = 1;
         cfg->showCPU = 1;

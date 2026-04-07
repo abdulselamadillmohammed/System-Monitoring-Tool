@@ -22,11 +22,17 @@ typedef struct {
     unsigned long long softirq;
 } CpuSample;
 
+// Closes the write end of the pipe and terminates the worker 
+// process.
+// Uses _exit to avoid flushing shared buffers after fork.
 void exit_worker(int write_fd, int status) {
     close(write_fd);
     _exit(status);
 }
 
+// Writes exactly 'count' bytes to fd, handling partial 
+// writes and EINTR.
+// Returns 0 on success, -1 on failure.
 int write_all(int fd, void *buffer, int count) { 
     char *ptr = (char *)buffer;   
     int total_written = 0;
@@ -34,6 +40,7 @@ int write_all(int fd, void *buffer, int count) {
     while (total_written < count) { 
         ssize_t n = write(fd, ptr + total_written, count - total_written);
 
+        // Retry if interrupted by signal
         if (n < 0) {
             if (errno == EINTR) {
                 continue;
@@ -46,6 +53,9 @@ int write_all(int fd, void *buffer, int count) {
     return 0;
 }
 
+// Reads a single CPU time snapshot from /proc/stat 
+// into CpuSample.
+// Returns 0 on success, -1 on failure, 1 if sample is NULL.
 int read_cpu_sample(CpuSample *sample) {
     FILE *fp;
     char line[256];
@@ -55,6 +65,7 @@ int read_cpu_sample(CpuSample *sample) {
     fp = fopen("/proc/stat", "r");
     if (!fp) return -1;
 
+    // Read first line: aggregate CPU stats
     if (fgets(line, sizeof(line), fp) == NULL) {
         fclose(fp);
         return -1;
@@ -62,6 +73,7 @@ int read_cpu_sample(CpuSample *sample) {
 
     fclose(fp);
 
+    // Parse CPU time fields
     if (sscanf(line, "cpu %llu %llu %llu %llu %llu %llu %llu",
                 &sample->user,
                &sample->nice,
@@ -76,16 +88,19 @@ int read_cpu_sample(CpuSample *sample) {
     return 0;
 }
 
+// Returns total CPU time (sum of all fields).
 unsigned long long cpu_total_time(CpuSample *sample){
     return sample->user + sample->nice + sample->system + 
     sample->idle + sample->iowait + sample->irq + sample->softirq;
 }
 
+// Returns CPU time excluding idle (i.e., active usage time).
 unsigned long long cpu_used_time(CpuSample *sample){
     return cpu_total_time(sample) - sample->idle;
 }
 
-// Get memory in GB
+// Retrieves system memory usage using sysinfo and converts to GB.
+// Outputs used and total memory via pointers.
 int get_memory_gb(double *used_gb, double *total_gb){
     struct sysinfo info;
 
@@ -105,6 +120,7 @@ int get_memory_gb(double *used_gb, double *total_gb){
     return 0;
 }
 
+// Rounds a double GB value up to nearest integer (ceiling).
 int round_up_gb(double total_gb) {
     int as_int = (int)total_gb;
 
@@ -114,6 +130,8 @@ int round_up_gb(double total_gb) {
     return as_int;
 }
 
+// Sleeps for given microseconds using nanosleep.
+// Handles interruptions (EINTR) by resuming remaining time.
 int delay_usec(int usec) {
     struct timespec req;
     struct timespec rem;
@@ -135,6 +153,8 @@ int delay_usec(int usec) {
     return 0;
 }
 
+// Measures CPU usage over a time interval (tdelay in microseconds).
+// Computes delta between two samples and outputs percentage used.
 int measure_cpu_usage_percent(int tdelay, double *percent_out) {
     CpuSample s1;
     CpuSample s2;
@@ -155,6 +175,7 @@ int measure_cpu_usage_percent(int tdelay, double *percent_out) {
     u1 = cpu_used_time(&s1);
     u2 = cpu_used_time(&s2);
 
+    // Validate monotonic increase
     if (t2 <= t1 || u2 < u1) return -1;
 
     delta_t = t2 - t1;
@@ -169,7 +190,9 @@ int measure_cpu_usage_percent(int tdelay, double *percent_out) {
     return 0;
 }
 
-
+// Builds a formatted snapshot of active user sessions
+// using utmpx.
+// Writes into buffer with size bounds checking.
 int build_users_snapshot(char *buffer, int size) {
     struct utmpx *entry;
     int used = 0;
@@ -188,12 +211,14 @@ int build_users_snapshot(char *buffer, int size) {
         entry = getutxent();
 
         if (entry == NULL) {
+            // Detect error vs end of entries
             if (errno != 0) {
                 status = -1;
             }
             break;
         }
 
+        // Only include active user processes
         if (entry->ut_type != USER_PROCESS) {
             continue;
         }
@@ -204,6 +229,7 @@ int build_users_snapshot(char *buffer, int size) {
             break;
         }
 
+         // Format with host if available
         if (entry->ut_host[0] != '\0') {
             written = snprintf(buffer + used, remaining,
                                "%-12s %-6s (%s)\n",
@@ -217,6 +243,7 @@ int build_users_snapshot(char *buffer, int size) {
                                entry->ut_line);
         }
 
+        // Detect truncation or formatting error
         if (written < 0 || written >= remaining) {
             status = -1;
             break;
@@ -229,6 +256,9 @@ int build_users_snapshot(char *buffer, int size) {
     return status;
 }
 
+// Worker process: periodically collects memory usage and 
+// sends via pipe.
+// Writes a MemoryMessage per sample.
 void run_memory_worker(Config *cfg, int write_fd) {
     for (int s = 0; s < cfg->samples; s++) {
         MemoryMessage msg;
@@ -249,6 +279,9 @@ void run_memory_worker(Config *cfg, int write_fd) {
     exit_worker(write_fd, EXIT_SUCCESS);
 }
 
+// Worker process: measures CPU usage and sends results 
+// via pipe.
+// Each sample computes usage over cfg->tdelay interval.
 void run_cpu_worker(Config *cfg, int write_fd) {
     for (int s = 0; s < cfg->samples; s++) {
         CpuMessage msg;
@@ -268,6 +301,9 @@ void run_cpu_worker(Config *cfg, int write_fd) {
     exit_worker(write_fd, EXIT_SUCCESS);
 }
 
+// Worker process: collects active user session snapshot and 
+// sends via pipe.
+// Each sample includes formatted user login data.
 void run_users_worker(Config *cfg, int write_fd) {
     for (int s = 0; s < cfg->samples; s++) {
         UsersMessage msg;
