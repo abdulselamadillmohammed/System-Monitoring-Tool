@@ -120,12 +120,31 @@ To run the program:
 
 
 ## Expected Results
-Describe the expected functioning, functionalities and output of your code demonstrating for several cases and uses.
+The program should correctly display the requested system information for the specified number of samples and delay interval.
 
+Because the program collects the different statistics concurrently, the overall runtime should stay close to the requested sampling delay behavior rather than growing significantly from doing all work sequentially.
 
 ## Test Cases
-Explain what tests cases you run, what unexpected outcomes you may have, e.g. if using a mistaken CLA.
-
+1. Default behaviour
+./myMonitoringTool
+    
+2. Memory only
+./myMonitoringTool --memory
+    
+3. CPU only with explicit samples and delay
+./myMonitoringTool 5 500000 --cpu
+    
+4. Users only
+./myMonitoringTool --users
+    
+5. Multiple flags
+./myMonitoringTool --memory --cpu --users
+    
+6. Invalid argument
+./myMonitoringTool --abc
+    
+7. Invalid positional arguments from A1 feedback
+./myMonitoringTool 1 1 1
 
 ## Disclaimers
 Anything that must be disclaimed about your code.
