@@ -147,9 +147,7 @@ Because the program collects the different statistics concurrently, the overall 
 ./myMonitoringTool 1 1 1
 
 ## Disclaimers
-Anything that must be disclaimed about your code.
-E.g. my code will fail if the among of memory available on the system is less than 4GB.
-
+There are no notable disclaimers for this project.
 
 ## References
 https://docs.kernel.org/filesystems/proc.html
