@@ -7,8 +7,11 @@
 
 
 ## Introduction/Rationale
-Explain what this project is about...
+In Linux, a lot of the system information is exposed though kernel interfaces such as /proc along with system calls and library functions like sysinfo() and the utmpx session API. The goal of this project is to build a montoring tool which uses said aforementioned tools to report memory utilization, CPU utilization, and currently connected users.
 
+This project performs system montoring concurrently instead of gathering every statistic sequentially in a single process. The program launches seperate processes for memory, CPU and user session monitoring. This allows the different requested data to be fetched in parallel while the parent process keeps the final output ordered. 
+
+The project handles signals in that it ignores Ctrl-z so the process does not suspend while running interactivley and also handes Ctrl-C by asking the user whether the process should terminate. Error handling is also included so that failures during system information reading are detected and reported. 
 
 ## Description of how you solve/approach the problem
 Explain in plain English and your OWN words how did you solve the problem.
