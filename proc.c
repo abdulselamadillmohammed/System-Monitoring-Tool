@@ -35,11 +35,15 @@ int write_all(int fd, void *buffer, int count) {
         ssize_t n = write(fd, ptr + total_written, count - total_written);
 
         if (n < 0) {
-            if (errno == EINTR) continue;
+            if (errno == EINTR) {
+                continue;
+            }
             return -1;
         }
         total_written += (int)n;
     }
+    
+    return 0;
 }
 
 int read_cpu_sample(CpuSample *sample) {

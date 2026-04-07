@@ -20,9 +20,7 @@ void clear_from_cursor_down() {
 }
 
 void draw_graph_frame(Graph *graph) {
-    if (graph == NULL) {
-        return;
-    }
+    if (graph == NULL) return;
 
     for (int r = 0; r < graph->height; r++){
         move_cursor(graph->graph_top + r, graph->axis_col);
@@ -35,6 +33,9 @@ void draw_graph_frame(Graph *graph) {
     }
 
     move_cursor(graph->graph_top, 1);
+    printf("%s", graph->unit_label_top);
+
+    move_cursor(graph->graph_top + graph->height - 1, 1);
     printf("%s", graph->unit_label_bottom);
 
     fflush(stdout);

@@ -27,7 +27,7 @@ int get_memory_gb(double *used_gb, double *total_gb);
 int round_up_gb(double total_gb);
 int delay_usec(int usec);
 int measure_cpu_usage_percent(int tdelay, double *percent_out);
-void build_users_snapshot(char *buffer, int16_t size); 
+void build_users_snapshot(char *buffer, int size); 
 
 void run_memory_worker(Config *cfg, int write_fd);
 void run_cpu_worker(Config *cfg, int write_fd);

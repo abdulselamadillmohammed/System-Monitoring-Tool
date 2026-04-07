@@ -20,8 +20,8 @@ void handle_sigint(int signum) {
     sigint_received = 1;
 }
 
-int install_parent_singals() {
-    if (singal(SIGINT, handle_sigint) == SIG_ERR) return -1;
+int install_parent_signals() {
+    if (signal(SIGINT, handle_sigint) == SIG_ERR) return -1;
 
     if (signal(SIGTSTP, SIG_IGN) == SIG_ERR) return -1;
 
@@ -59,12 +59,19 @@ int ask_to_quit(int prompt_row) {
 int read_message(int fd, void *buf, int bytes) {
     int total = 0;
     int n;
-    char *p = buf;
+    char *p = (char *)buf;
 
     while (total < bytes) {
         n = read(fd, p + total, bytes - total);
 
-        if (n <= 0) return -1;
+        if (n < 0) {
+            if (errno == EINTR) { 
+                continue;
+            }
+            return -1;
+        }
+
+        if (n == 0) return -1;
         
         total += n;
     }
@@ -89,6 +96,11 @@ pid_t start_worker(Config *cfg, void (*worker)(Config *, int), int p[2]) {
 
     if (pid == 0) {
         close(p[0]);
+
+        if (install_child_signals() == -1) {
+            close(p[1]);
+            exit(EXIT_FAILURE);
+        }
 
         worker(cfg, p[1]);
 
