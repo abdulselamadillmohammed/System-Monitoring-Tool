@@ -274,9 +274,9 @@ void run_users_worker(Config *cfg, int write_fd) {
 
         msg.ok = 0;
         msg.text[0] = '\0';
-
-        if (delay_usec(cfg->tdelay) == 0) {
-            build_users_snapshot(msg.text, sizeof(msg.text));
+        
+        if (delay_usec(cfg->tdelay) == 0 &&
+            build_users_snapshot(msg.text, sizeof(msg.text)) == 0) {
             msg.ok = 1;
         }
 
