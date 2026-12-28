@@ -1,10 +1,5 @@
 # Title -- Concurrent System Monitoring Tool
 
-## Metadata
-    * Author: Abdulselam Adill Mohammed
-    * Date: Thursday, April 7, 2026
-    * Release/Version: 1.0
-
 ## Introduction/Rationale
 In Linux, a lot of the system information is exposed though kernel interfaces such as /proc along with system calls and library functions like sysinfo() and the utmpx session API. The goal of this project is to build a montoring tool which uses said aforementioned tools to report memory utilization, CPU utilization, and currently connected users.
 
@@ -106,9 +101,6 @@ for each sample
 close pipes
 wait for child processes
 exit
-
-### Include a flow chart or diagram of your program and corresponding functions' calls.
-This is included as an image in the submission called: Flowchart.pdf
 
 
 ## Instructions in how to compile your code
