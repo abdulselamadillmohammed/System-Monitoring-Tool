@@ -1,4 +1,4 @@
-# Title -- Concurrent System Monitoring Tool — CSCB09 Assignment 3
+# Title -- Concurrent System Monitoring Tool
 
 ## Metadata
     * Author: Abdulselam Adill Mohammed
