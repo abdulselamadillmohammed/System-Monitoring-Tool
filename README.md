@@ -142,15 +142,15 @@ Because the program collects the different statistics concurrently, the overall 
 There are no notable disclaimers for this project.
 
 ## References
-https://docs.kernel.org/filesystems/proc.html
-https://www.idnt.net/en-US/kb/941772
-https://man7.org/linux/man-pages/man5/proc.5.html
-https://man7.org/linux/man-pages/man2/pipe.2.html
-https://man7.org/linux/man-pages/man2/fork.2.html
-https://man7.org/linux/man-pages/man2/waitpid.2.html
-https://man7.org/linux/man-pages/man2/sysinfo.2.html
-https://man7.org/linux/man-pages/man3/getutxent.3.html
-https://man7.org/linux/man-pages/man2/nanosleep.2.html
-https://man7.org/linux/man-pages/man2/sigprocmask.2.html 
-https://man7.org/linux/man-pages/man3/sigwait.3.html
-https://man7.org/linux/man-pages/man2/signal.2.html
+- https://docs.kernel.org/filesystems/proc.html
+- https://www.idnt.net/en-US/kb/941772
+- https://man7.org/linux/man-pages/man5/proc.5.html
+- https://man7.org/linux/man-pages/man2/pipe.2.html
+- https://man7.org/linux/man-pages/man2/fork.2.html
+- https://man7.org/linux/man-pages/man2/waitpid.2.html
+- https://man7.org/linux/man-pages/man2/sysinfo.2.html
+- https://man7.org/linux/man-pages/man3/getutxent.3.html
+- https://man7.org/linux/man-pages/man2/nanosleep.2.html
+- https://man7.org/linux/man-pages/man2/sigprocmask.2.html 
+- https://man7.org/linux/man-pages/man3/sigwait.3.html
+- https://man7.org/linux/man-pages/man2/signal.2.html
